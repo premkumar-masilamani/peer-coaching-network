@@ -86,12 +86,14 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
 
   useFocusRefresh(loadTickets);
 
+  const profileUserId = profile?.userId;
   useEffect(() => {
+    if (!profileUserId) return;
     (async () => {
       await loadTickets();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile]);
+  }, [profileUserId]);
 
   // Reset to the ticket list when the Support tab is re-clicked while active.
   // Driven by a parent-supplied nonce (prop) rather than a global window event.
@@ -120,19 +122,40 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
 
     setSubmitting(true);
     setSubmitError(null);
+    const trimmedSubject = subject.trim();
+    const trimmedMessage = message.trim();
+    const displayName = formatDisplayName(profile);
     try {
-      await createSupportRequest(
+      const requestId = await createSupportRequest(
         profile.userId,
-        formatDisplayName(profile),
+        displayName,
         category,
-        subject.trim(),
-        message.trim(),
+        trimmedSubject,
+        trimmedMessage,
         isAdmin
       );
+      const createdTicket: SupportRequest = {
+        id: requestId,
+        userId: profile.userId,
+        userDisplayName: displayName,
+        category,
+        subject: trimmedSubject,
+        status: SUPPORT_STATUS.OPEN,
+        createdAt: new Date().toISOString(),
+      };
+      setTickets(prev => [createdTicket, ...prev.filter(t => t.id !== requestId)]);
+      setFilter(prev => (prev === SUPPORT_STATUS.CLOSED ? SUPPORT_STATUS.OPEN : prev));
       setSubject('');
       setMessage('');
       setView('list');
-      await loadTickets();
+
+      try {
+        const freshTickets = await getSupportRequestsForUser(profile.userId);
+        const hasCreated = freshTickets.some(t => t.id === requestId);
+        setTickets(hasCreated ? freshTickets : [createdTicket, ...freshTickets]);
+      } catch (refreshErr) {
+        console.error('Failed to refresh support requests after create', refreshErr);
+      }
     } catch (err) {
       console.error('Failed to create request', err);
       setSubmitError(USER_MESSAGES.SUPPORT.CREATE_FAILED);

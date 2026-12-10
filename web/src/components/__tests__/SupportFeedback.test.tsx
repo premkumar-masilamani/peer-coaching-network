@@ -22,14 +22,16 @@ const { mockGetSupportRequestsForUser } = vi.hoisted(() => ({
   ]),
 }));
 
+const mockProfile = {
+  userId: 'u-1',
+  displayName: 'User One',
+  userRole: USER_ROLE.USER,
+  userStatus: USER_STATUS.ACTIVE,
+};
+
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({
-    profile: {
-      userId: 'u-1',
-      displayName: 'User One',
-      userRole: USER_ROLE.USER,
-      userStatus: USER_STATUS.ACTIVE,
-    },
+    profile: mockProfile,
   }),
 }));
 
@@ -90,5 +92,38 @@ describe('SupportFeedback component', () => {
     });
 
     expect(container?.textContent).toContain('New Support Request');
+  });
+
+  it('shows newly created support request immediately in the list after submission', async () => {
+    await act(async () => {
+      root!.render(<SupportFeedback />);
+    });
+
+    const newBtn = Array.from(container?.querySelectorAll('button') || []).find((b) =>
+      b.textContent?.includes('New Request')
+    );
+    await act(async () => {
+      newBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    const subjectInput = container?.querySelector('#support-subject') as HTMLInputElement;
+    const messageInput = container?.querySelector('#support-message') as HTMLTextAreaElement;
+    const form = container?.querySelector('form') as HTMLFormElement;
+
+    await act(async () => {
+      const nativeInputSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      const nativeTextareaSetter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+      nativeInputSetter?.call(subjectInput, 'Mobile Calendar Bug');
+      subjectInput.dispatchEvent(new Event('input', { bubbles: true }));
+      nativeTextareaSetter?.call(messageInput, 'Calendar does not refresh');
+      messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    await act(async () => {
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+
+    expect(container?.textContent).toContain('Get Support');
+    expect(container?.textContent).toContain('Mobile Calendar Bug');
   });
 });
