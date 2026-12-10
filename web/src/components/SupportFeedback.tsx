@@ -27,6 +27,7 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
   const [tickets, setTickets] = useState<SupportRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [togglingStatus, setTogglingStatus] = useState(false);
   const [filter, setFilter] = useState<'all' | SupportStatus>(SUPPORT_STATUS.OPEN);
   
   const [view, setView] = useState<'list' | 'detail' | 'new'>('list');
@@ -49,15 +50,15 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
 
-  const loadMessages = useCallback(async (requestId: string) => {
-    setLoadingMessages(true);
+  const loadMessages = useCallback(async (requestId: string, silent = false) => {
+    if (!silent) setLoadingMessages(true);
     try {
       const msgs = await getSupportMessages(requestId);
       setMessages(msgs);
     } catch (err) {
       console.error('Failed to load messages', err);
     } finally {
-      setLoadingMessages(false);
+      if (!silent) setLoadingMessages(false);
     }
   }, []);
 
@@ -70,7 +71,7 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
         const updated = data.find(t => t.id === selectedTicket.id);
         if (updated) {
           setSelectedTicket(updated);
-          await loadMessages(selectedTicket.id);
+          await loadMessages(selectedTicket.id, true);
         } else {
           setSelectedTicket(null);
           setView('list');
@@ -166,16 +167,18 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
 
   const handleToggleStatus = async () => {
     if (!selectedTicket) return;
-    setSubmitting(true);
+    setTogglingStatus(true);
+    setSubmitError(null);
     try {
       const newStatus = selectedTicket.status === SUPPORT_STATUS.OPEN ? SUPPORT_STATUS.CLOSED : SUPPORT_STATUS.OPEN;
       await updateSupportRequestStatus(selectedTicket.id, newStatus);
       setSelectedTicket(prev => prev ? { ...prev, status: newStatus } : null);
-      await loadTickets();
+      setTickets(prev => prev.map(t => t.id === selectedTicket.id ? { ...t, status: newStatus } : t));
     } catch (err) {
       console.error('Failed to update status', err);
+      setSubmitError(USER_MESSAGES.SUPPORT.STATUS_UPDATE_FAILED);
     } finally {
-      setSubmitting(false);
+      setTogglingStatus(false);
     }
   };
 
@@ -186,18 +189,31 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
 
   const handleSendReply = async () => {
     if (!profile || !selectedTicket || !replyText.trim()) return;
+    const trimmedReply = replyText.trim();
+    const displayName = formatDisplayName(profile);
     setSubmitting(true);
     setSubmitError(null);
     try {
       await addMessageToSupportRequest(
         selectedTicket.id,
         profile.userId,
-        formatDisplayName(profile),
+        displayName,
         isAdmin,
-        replyText.trim()
+        trimmedReply
       );
+      const optimisticMsg: SupportMessage = {
+        id: `temp-${Date.now()}`,
+        senderId: profile.userId,
+        senderName: displayName,
+        senderRole: isAdmin ? USER_ROLE.ADMIN : USER_ROLE.USER,
+        content: trimmedReply,
+        createdAt: new Date().toISOString(),
+      };
+      setMessages(prev => [...prev, optimisticMsg]);
+      setSelectedTicket(prev => prev ? { ...prev, status: SUPPORT_STATUS.OPEN } : null);
+      setTickets(prev => prev.map(t => t.id === selectedTicket.id ? { ...t, status: SUPPORT_STATUS.OPEN } : t));
       setReplyText('');
-      await loadTickets();
+      void loadMessages(selectedTicket.id, true);
     } catch (err) {
       console.error('Failed to send reply', err);
       setSubmitError(USER_MESSAGES.SUPPORT.REPLY_FAILED);
@@ -345,13 +361,18 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
           {/* User Controls */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
             <button 
+              type="button"
               onClick={handleToggleStatus}
-              disabled={submitting}
+              disabled={togglingStatus}
               className="btn btn-secondary"
               style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              {selectedTicket.status === SUPPORT_STATUS.OPEN ? <CheckCircle size={16} color="var(--success, #166534)" /> : <Circle size={16} />}
-              {selectedTicket.status === SUPPORT_STATUS.OPEN ? 'Mark as Closed' : 'Reopen Request'}
+              {selectedTicket.status === SUPPORT_STATUS.OPEN ? <CheckCircle size={16} color="hsl(var(--success))" /> : <Circle size={16} />}
+              {togglingStatus
+                ? 'Updating...'
+                : selectedTicket.status === SUPPORT_STATUS.OPEN
+                  ? 'Mark as Closed'
+                  : 'Reopen Request'}
             </button>
           </div>
           
@@ -366,7 +387,7 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
           
           {/* Messages */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '16px' }}>
-            {loadingMessages ? (
+            {loadingMessages && messages.length === 0 ? (
               <div style={{ color: 'var(--text-secondary)' }}>Loading thread messages...</div>
             ) : (
               messages.map((msg) => {

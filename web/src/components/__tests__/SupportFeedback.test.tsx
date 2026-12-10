@@ -126,4 +126,48 @@ describe('SupportFeedback component', () => {
     expect(container?.textContent).toContain('Get Support');
     expect(container?.textContent).toContain('Mobile Calendar Bug');
   });
+
+  it('reopens a closed ticket without wiping messages or showing Sending...', async () => {
+    mockGetSupportRequestsForUser.mockResolvedValueOnce([
+      {
+        id: 'req-closed',
+        userId: 'u-1',
+        userDisplayName: 'User One',
+        category: 'Report Bugs',
+        subject: 'Closed Bug',
+        status: 'closed',
+        createdAt: '2026-08-01T00:00:00.000Z',
+      },
+    ]);
+
+    await act(async () => {
+      root!.render(<SupportFeedback />);
+    });
+
+    const closedFilterBtn = Array.from(container?.querySelectorAll('button') || []).find(
+      (b) => b.textContent?.trim().toLowerCase() === 'closed'
+    );
+    await act(async () => {
+      closedFilterBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    const ticketCard = container?.querySelector('[role="button"]');
+    await act(async () => {
+      ticketCard?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    const reopenBtn = Array.from(container?.querySelectorAll('button') || []).find((b) =>
+      b.textContent?.includes('Reopen Request')
+    );
+    expect(reopenBtn).toBeTruthy();
+
+    await act(async () => {
+      reopenBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    expect(container?.textContent).toContain('Status: Open');
+    expect(container?.textContent).toContain('Mark as Closed');
+    expect(container?.textContent).not.toContain('Loading thread messages...');
+    expect(container?.textContent).not.toContain('Sending...');
+  });
 });
