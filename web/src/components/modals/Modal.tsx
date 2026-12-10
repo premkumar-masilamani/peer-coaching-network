@@ -69,14 +69,14 @@ export const Modal: React.FC<ModalProps> = ({
       ref={dialogRef}
       onCancel={handleCancel}
       onClick={handleBackdropClick}
-      className="modal-dialog-native modal-bottom-sheet"
+      className="modal-dialog-native"
       style={{
         padding: 0,
         background: 'transparent',
         border: 'none',
         outline: 'none',
         maxWidth: maxWidth,
-        width: '100%',
+        width: 'calc(100% - 32px)',
         margin: 'auto',
       }}
     >
@@ -91,7 +91,6 @@ export const Modal: React.FC<ModalProps> = ({
           boxSizing: 'border-box',
         }}
       >
-        <div className="modal-grab-handle" />
         <button
           type="button"
           onClick={onClose}

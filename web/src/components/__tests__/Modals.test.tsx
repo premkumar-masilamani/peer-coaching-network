@@ -83,6 +83,10 @@ describe('Modal Components', () => {
       expect(container?.textContent).toContain('Test Title');
       expect(container?.textContent).toContain('Modal Body Content');
 
+      const dialog = container?.querySelector('dialog');
+      expect(dialog?.classList.contains('modal-bottom-sheet')).toBe(false);
+      expect(container?.querySelector('.modal-grab-handle')).toBeNull();
+
       const closeBtn = container?.querySelector('button[aria-label="Close modal"]');
       await act(async () => {
         closeBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));

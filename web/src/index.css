@@ -972,6 +972,11 @@ button.logo-button {
 }
 
 @media (max-width: 767px) {
+  .modal-dialog-native:not(.modal-bottom-sheet) .modal-content {
+    padding: 24px 20px !important;
+    max-height: 90dvh;
+  }
+
   .modal-dialog-native.modal-bottom-sheet {
     margin: auto auto 0 auto !important;
     max-width: 100% !important;
@@ -981,6 +986,7 @@ button.logo-button {
   }
 
   .modal-dialog-native.modal-bottom-sheet .modal-content {
+    max-width: 100% !important;
     border-radius: 20px 20px 0 0 !important;
     border-bottom: none !important;
     animation: slideUpSheet 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
