@@ -55,7 +55,8 @@ export const createSupportRequest = async (
   userDisplayName: string,
   category: SupportCategory,
   subject: string,
-  messageText: string
+  messageText: string,
+  isAdmin = false
 ): Promise<string> => {
   if (!db) throw new Error('Firestore not initialized');
   return createSupportRequestWithFirstMessage({
@@ -63,7 +64,7 @@ export const createSupportRequest = async (
     userDisplayName,
     category,
     subject,
-    senderRole: USER_ROLE.USER,
+    senderRole: isAdmin ? USER_ROLE.ADMIN : USER_ROLE.USER,
     content: messageText,
   });
 };

@@ -56,6 +56,29 @@ describe('supportService', () => {
     });
   });
 
+  it('creates support request with admin senderRole when caller is admin', async () => {
+    mockRepo.createSupportRequestWithFirstMessage.mockResolvedValueOnce('ticket-456');
+
+    const ticketId = await createSupportRequest(
+      'admin-1',
+      'Admin User',
+      SUPPORT_CATEGORY.FEATURE,
+      'Feature idea',
+      'Details here',
+      true
+    );
+
+    expect(ticketId).toBe('ticket-456');
+    expect(mockRepo.createSupportRequestWithFirstMessage).toHaveBeenCalledWith({
+      userId: 'admin-1',
+      userDisplayName: 'Admin User',
+      category: SUPPORT_CATEGORY.FEATURE,
+      subject: 'Feature idea',
+      senderRole: USER_ROLE.ADMIN,
+      content: 'Details here',
+    });
+  });
+
   it('fetches support requests for user and sorts by createdAt desc', async () => {
     mockRepo.fetchSupportRequestDocsByUser.mockResolvedValueOnce([
       {

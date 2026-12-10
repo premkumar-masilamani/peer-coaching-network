@@ -11,7 +11,7 @@ import {
   type SupportMessage
 } from '../services/firebaseService';
 import { formatDisplayName } from '../services/firebaseService';
-import { SUPPORT_CATEGORIES, type SupportCategory, INPUT_LIMITS, SUPPORT_STATUS, type SupportStatus } from '../config';
+import { SUPPORT_CATEGORIES, type SupportCategory, INPUT_LIMITS, SUPPORT_STATUS, type SupportStatus, USER_ROLE, USER_MESSAGES } from '../config';
 import { MessageSquare, Plus, Send, ChevronLeft, LifeBuoy, Tag, Type, AlignLeft, CheckCircle, Circle } from 'lucide-react';
 import { activateOnEnterOrSpace } from '../utils/keyboardNavigation';
 import { collectValidationErrors, clearFieldError, type FormErrors } from '../utils/formValidation';
@@ -42,7 +42,9 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
 
   // Validation errors for the new-request form
   const [formErrors, setFormErrors] = useState<FormErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const dismissError = (key: string) => setFormErrors(prev => clearFieldError(prev, key));
+  const isAdmin = profile?.userRole === USER_ROLE.ADMIN;
 
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -117,13 +119,15 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
     if (!profile || !subject.trim() || !message.trim()) return;
 
     setSubmitting(true);
+    setSubmitError(null);
     try {
       await createSupportRequest(
         profile.userId,
         formatDisplayName(profile),
         category,
         subject.trim(),
-        message.trim()
+        message.trim(),
+        isAdmin
       );
       setSubject('');
       setMessage('');
@@ -131,6 +135,7 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
       await loadTickets();
     } catch (err) {
       console.error('Failed to create request', err);
+      setSubmitError(USER_MESSAGES.SUPPORT.CREATE_FAILED);
     } finally {
       setSubmitting(false);
     }
@@ -159,18 +164,20 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
   const handleSendReply = async () => {
     if (!profile || !selectedTicket || !replyText.trim()) return;
     setSubmitting(true);
+    setSubmitError(null);
     try {
       await addMessageToSupportRequest(
         selectedTicket.id,
         profile.userId,
         formatDisplayName(profile),
-        false,
+        isAdmin,
         replyText.trim()
       );
       setReplyText('');
       await loadTickets();
     } catch (err) {
       console.error('Failed to send reply', err);
+      setSubmitError(USER_MESSAGES.SUPPORT.REPLY_FAILED);
     } finally {
       setSubmitting(false);
     }
@@ -222,7 +229,7 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
           {view !== 'list' && (
             <button 
               className="btn btn-secondary" 
-              onClick={() => { setView('list'); setSelectedTicket(null); }}
+              onClick={() => { setView('list'); setSelectedTicket(null); setSubmitError(null); }}
             >
               <ChevronLeft size={16} /> Back
             </button>
@@ -230,7 +237,7 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
           {view === 'list' && (
             <button 
               className="btn btn-primary" 
-              onClick={() => setView('new')}
+              onClick={() => { setSubmitError(null); setView('new'); }}
               style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <Plus size={16} /> New Request
@@ -301,6 +308,11 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
               {submitting ? 'Submitting...' : 'Submit Request'}
             </button>
           </div>
+          {submitError && (
+            <p className="form-error-text" role="alert" style={{ margin: 0 }}>
+              {submitError}
+            </p>
+          )}
         </form>
       )}
 
