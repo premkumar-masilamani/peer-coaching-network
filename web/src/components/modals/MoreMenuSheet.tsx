@@ -1,16 +1,18 @@
 import React, { useEffect, useRef, useState, useCallback, useId } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { TABS, type TabKey, USER_ROLE } from '../../config';
+import { TABS, type TabKey, ADMIN_SECTIONS, type AdminSection, USER_ROLE } from '../../config';
 import { formatDisplayName, formatMemberSince, isApproved, getPendingUsersCount } from '../../services/firebaseService';
 import { sanitizeImageUrl } from '../../utils/url';
 import { useFocusRefresh } from '../../hooks/useFocusRefresh';
-import { LifeBuoy, Shield, LogOut, X } from 'lucide-react';
+import { LifeBuoy, Shield, Users, FileText, MessageSquare, LogOut, X } from 'lucide-react';
 
 interface MoreMenuSheetProps {
   isOpen: boolean;
   onClose: () => void;
   currentTab: TabKey;
   setCurrentTab: (tab: TabKey) => void;
+  adminSection?: AdminSection;
+  onSelectAdminSection?: (section: AdminSection) => void;
 }
 
 export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({
@@ -18,6 +20,8 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({
   onClose,
   currentTab,
   setCurrentTab,
+  adminSection = ADMIN_SECTIONS.USERS,
+  onSelectAdminSection,
 }) => {
   const { user, profile, role, logout } = useAuth();
   const [pendingCount, setPendingCount] = useState(0);
@@ -98,6 +102,15 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({
     onClose();
   };
 
+  const handleNavigateAdmin = (section: AdminSection) => {
+    if (onSelectAdminSection) {
+      onSelectAdminSection(section);
+    } else {
+      setCurrentTab(TABS.ADMIN);
+    }
+    onClose();
+  };
+
   const handleSignOut = async () => {
     onClose();
     await logout();
@@ -169,21 +182,48 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({
           </button>
 
           {isAdmin && (
-            <button
-              type="button"
-              className={`more-menu-item ${currentTab === TABS.ADMIN ? 'active' : ''}`}
-              onClick={() => handleNavigate(TABS.ADMIN)}
-            >
-              <span className="more-menu-icon">
-                <Shield size={20} />
-              </span>
-              <span className="more-menu-text">Admin Dashboard</span>
-              {pendingCount > 0 && (
-                <span className="more-menu-badge">
-                  {pendingCount}
+            <>
+              <div className="more-menu-divider" />
+              <div className="more-menu-section-label">
+                <Shield size={14} />
+                <span>Admin</span>
+              </div>
+              <button
+                type="button"
+                className={`more-menu-item ${currentTab === TABS.ADMIN && adminSection === ADMIN_SECTIONS.USERS ? 'active' : ''}`}
+                onClick={() => handleNavigateAdmin(ADMIN_SECTIONS.USERS)}
+              >
+                <span className="more-menu-icon">
+                  <Users size={20} />
                 </span>
-              )}
-            </button>
+                <span className="more-menu-text">Users & Roles</span>
+                {pendingCount > 0 && (
+                  <span className="more-menu-badge">
+                    {pendingCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                className={`more-menu-item ${currentTab === TABS.ADMIN && adminSection === ADMIN_SECTIONS.LOGS ? 'active' : ''}`}
+                onClick={() => handleNavigateAdmin(ADMIN_SECTIONS.LOGS)}
+              >
+                <span className="more-menu-icon">
+                  <FileText size={20} />
+                </span>
+                <span className="more-menu-text">System Logs</span>
+              </button>
+              <button
+                type="button"
+                className={`more-menu-item ${currentTab === TABS.ADMIN && adminSection === ADMIN_SECTIONS.SUPPORT ? 'active' : ''}`}
+                onClick={() => handleNavigateAdmin(ADMIN_SECTIONS.SUPPORT)}
+              >
+                <span className="more-menu-icon">
+                  <MessageSquare size={20} />
+                </span>
+                <span className="more-menu-text">Support Desk</span>
+              </button>
+            </>
           )}
 
           <div className="more-menu-divider" />

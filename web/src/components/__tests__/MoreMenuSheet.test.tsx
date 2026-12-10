@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MoreMenuSheet } from '../modals/MoreMenuSheet';
-import { TABS, USER_ROLE, USER_STATUS } from '../../config';
+import { TABS, ADMIN_SECTIONS, USER_ROLE, USER_STATUS } from '../../config';
 
 // @ts-expect-error React act flag
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -53,6 +53,7 @@ describe('MoreMenuSheet component', () => {
   let container: HTMLDivElement | null = null;
   let root: Root | null = null;
   const mockSetCurrentTab = vi.fn();
+  const mockOnSelectAdminSection = vi.fn();
   const mockOnClose = vi.fn();
 
   beforeEach(() => {
@@ -99,7 +100,9 @@ describe('MoreMenuSheet component', () => {
     expect(container?.textContent).toContain('Test Coach');
     expect(container?.textContent).toContain('coach@example.com');
     expect(container?.textContent).toContain('Get Support');
-    expect(container?.textContent).toContain('Admin Dashboard');
+    expect(container?.textContent).toContain('Users & Roles');
+    expect(container?.textContent).toContain('System Logs');
+    expect(container?.textContent).toContain('Support Desk');
     expect(container?.textContent).toContain('Sign Out');
 
     const grabHandle = container?.querySelector('.modal-grab-handle');
@@ -131,7 +134,7 @@ describe('MoreMenuSheet component', () => {
     expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
 
-  it('navigates to Admin when Admin Dashboard is tapped by an admin', async () => {
+  it('navigates to individual Admin sections when tapped by an admin', async () => {
     await act(async () => {
       root!.render(
         <MoreMenuSheet
@@ -139,24 +142,25 @@ describe('MoreMenuSheet component', () => {
           onClose={mockOnClose}
           currentTab={TABS.DASHBOARD}
           setCurrentTab={mockSetCurrentTab}
+          onSelectAdminSection={mockOnSelectAdminSection}
         />
       );
     });
 
-    const adminBtn = Array.from(container?.querySelectorAll('button') || []).find((b) =>
-      b.textContent?.includes('Admin Dashboard')
+    const logsBtn = Array.from(container?.querySelectorAll('button') || []).find((b) =>
+      b.textContent?.includes('System Logs')
     );
-    expect(adminBtn).toBeTruthy();
+    expect(logsBtn).toBeTruthy();
 
     await act(async () => {
-      adminBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      logsBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    expect(mockSetCurrentTab).toHaveBeenCalledWith(TABS.ADMIN);
+    expect(mockOnSelectAdminSection).toHaveBeenCalledWith(ADMIN_SECTIONS.LOGS);
     expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
 
-  it('hides Admin Dashboard for non-admin users', async () => {
+  it('hides Admin items for non-admin users', async () => {
     mockAuthData.role = USER_ROLE.USER;
     mockAuthData.profile.userRole = USER_ROLE.USER;
 
@@ -171,7 +175,9 @@ describe('MoreMenuSheet component', () => {
       );
     });
 
-    expect(container?.textContent).not.toContain('Admin Dashboard');
+    expect(container?.textContent).not.toContain('Users & Roles');
+    expect(container?.textContent).not.toContain('System Logs');
+    expect(container?.textContent).not.toContain('Support Desk');
     expect(container?.textContent).toContain('Get Support');
     expect(container?.textContent).toContain('Sign Out');
   });

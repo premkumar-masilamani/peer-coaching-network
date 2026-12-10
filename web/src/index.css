@@ -952,6 +952,18 @@ button.logo-button {
   margin: 6px 0;
 }
 
+.more-menu-section-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px 2px 14px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: hsl(var(--text-muted));
+}
+
 .more-menu-item.sign-out-item {
   color: #ef4444 !important;
 }
@@ -1013,6 +1025,10 @@ button.logo-button {
 
 /* Admin Responsive Tables to Cards */
 @media (max-width: 767px) {
+  .admin-subtabs-bar {
+    display: none !important;
+  }
+
   .admin-table-container {
     display: none !important;
   }

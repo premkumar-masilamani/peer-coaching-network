@@ -25,6 +25,7 @@ import {
   LOG_SEVERITY as _LOG_SEVERITY,
   LOG_SEVERITIES as _LOG_SEVERITIES,
   TABS as _TABS,
+  ADMIN_SECTIONS as _ADMIN_SECTIONS,
   SUPPORT_STATUS as _SUPPORT_STATUS,
   SUPPORT_STATUSES as _SUPPORT_STATUSES,
   SUPPORT_CATEGORY as _SUPPORT_CATEGORY,
@@ -49,6 +50,7 @@ import type {
   ScheduleModalStatus as _ScheduleModalStatus,
   LogSeverity as _LogSeverity,
   TabKey as _TabKey,
+  AdminSection as _AdminSection,
   SupportStatus as _SupportStatus,
   SupportCategory as _SupportCategory,
   Gender as _Gender,
@@ -68,6 +70,7 @@ export type {
   _ScheduleModalStatus as ScheduleModalStatus,
   _LogSeverity as LogSeverity,
   _TabKey as TabKey,
+  _AdminSection as AdminSection,
   _SupportStatus as SupportStatus,
   _SupportCategory as SupportCategory,
   _Gender as Gender,
@@ -100,6 +103,7 @@ export const SUPPORT_REQUESTS_CLOSED_TTL_DAYS = _SUPPORT_REQUESTS_CLOSED_TTL_DAY
 export const LOG_SEVERITY = _LOG_SEVERITY;
 export const LOG_SEVERITIES = _LOG_SEVERITIES;
 export const TABS = _TABS;
+export const ADMIN_SECTIONS = _ADMIN_SECTIONS;
 export const SUPPORT_STATUS = _SUPPORT_STATUS;
 export const SUPPORT_STATUSES = _SUPPORT_STATUSES;
 export const SUPPORT_CATEGORY = _SUPPORT_CATEGORY;

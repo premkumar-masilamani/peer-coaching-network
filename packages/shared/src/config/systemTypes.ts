@@ -18,6 +18,13 @@ export const TABS = {
 } as const;
 export type TabKey = (typeof TABS)[keyof typeof TABS];
 
+export const ADMIN_SECTIONS = {
+  USERS:   'users',
+  LOGS:    'logs',
+  SUPPORT: 'support',
+} as const;
+export type AdminSection = (typeof ADMIN_SECTIONS)[keyof typeof ADMIN_SECTIONS];
+
 export const SUPPORT_STATUS = {
   OPEN: 'open',
   CLOSED: 'closed',
