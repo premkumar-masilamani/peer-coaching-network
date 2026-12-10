@@ -6,6 +6,8 @@ import {
   getUtcForLocalDateTime,
   getUtcForSlot,
   getTimezoneCode,
+  formatTimeWithTimezone,
+  formatTimeRangeWithTimezone,
   isSlotAvailable,
 } from '../timezoneHelpers';
 
@@ -84,10 +86,47 @@ describe('timezoneHelpers in @pcn/shared', () => {
   });
 
   describe('getTimezoneCode', () => {
-    it('returns abbreviation or formatted offset for timezone', () => {
+    it('returns UTC for UTC timezone', () => {
       const d = new Date('2026-06-01T12:00:00Z');
-      const code = getTimezoneCode(d, 'UTC');
-      expect(code).toBe('UTC');
+      expect(getTimezoneCode(d, 'UTC')).toBe('UTC');
+    });
+
+    it('returns IST instead of GMT+5:30 for Asia/Kolkata', () => {
+      const d = new Date('2026-12-10T09:00:00Z');
+      expect(getTimezoneCode(d, 'Asia/Kolkata')).toBe('IST');
+    });
+
+    it('returns named abbreviations for international and DST timezones', () => {
+      const winter = new Date('2026-12-10T09:00:00Z');
+      const summer = new Date('2026-07-10T09:00:00Z');
+      expect(getTimezoneCode(winter, 'America/New_York')).toBe('EST');
+      expect(getTimezoneCode(summer, 'America/New_York')).toBe('EDT');
+      expect(getTimezoneCode(winter, 'Europe/London')).toBe('GMT');
+      expect(getTimezoneCode(summer, 'Europe/London')).toBe('BST');
+      expect(getTimezoneCode(winter, 'Europe/Berlin')).toBe('CET');
+      expect(getTimezoneCode(summer, 'Europe/Berlin')).toBe('CEST');
+      expect(getTimezoneCode(winter, 'Asia/Singapore')).toBe('SGT');
+      expect(getTimezoneCode(winter, 'Asia/Tokyo')).toBe('JST');
+      expect(getTimezoneCode(winter, 'Australia/Sydney')).toBe('AEDT');
+      expect(getTimezoneCode(summer, 'Australia/Sydney')).toBe('AEST');
+    });
+  });
+
+  describe('formatTimeWithTimezone and formatTimeRangeWithTimezone', () => {
+    it('formats a single time with named timezone code', () => {
+      const d = new Date('2026-12-10T03:30:00Z'); // 09:00 AM IST
+      const formatted = formatTimeWithTimezone(d, 'Asia/Kolkata');
+      expect(formatted).toContain('IST');
+      expect(formatted).not.toContain('GMT+5:30');
+    });
+
+    it('formats a time range with named timezone code', () => {
+      const start = new Date('2026-12-10T03:30:00Z'); // 09:00 AM IST
+      const end = new Date('2026-12-10T04:30:00Z');   // 10:00 AM IST
+      const formatted = formatTimeRangeWithTimezone(start, end, 'Asia/Kolkata');
+      expect(formatted).toContain(' - ');
+      expect(formatted).toContain('IST');
+      expect(formatted).not.toContain('GMT+5:30');
     });
   });
 

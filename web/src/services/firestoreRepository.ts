@@ -448,8 +448,11 @@ export const createSupportRequestWithFirstMessage = async (request: {
   const messagesRef = collection(db, COLLECTIONS.SUPPORT_REQUESTS, requestRef.id, COLLECTIONS.SUPPORT_REQUESTS_MESSAGES);
   const messageRef = doc(messagesRef);
 
-  const batch = writeBatch(db);
-  batch.set(requestRef, {
+  // Write the parent ticket before the first message rather than in a single
+  // writeBatch: Firestore security rules evaluate `get()` in `isSupportOwner`
+  // against the pre-batch database state, so batching both writes fails with
+  // permission-denied for non-admin users.
+  await setDoc(requestRef, {
     id: requestRef.id,
     userId: request.userId,
     userDisplayName: request.userDisplayName,
@@ -458,7 +461,7 @@ export const createSupportRequestWithFirstMessage = async (request: {
     status: SUPPORT_STATUS.OPEN,
     createdAt: serverTimestamp(),
   });
-  batch.set(messageRef, {
+  await setDoc(messageRef, {
     id: messageRef.id,
     senderId: request.userId,
     senderName: request.userDisplayName,
@@ -466,7 +469,6 @@ export const createSupportRequestWithFirstMessage = async (request: {
     content: request.content,
     createdAt: serverTimestamp(),
   });
-  await batch.commit();
   return requestRef.id;
 };
 

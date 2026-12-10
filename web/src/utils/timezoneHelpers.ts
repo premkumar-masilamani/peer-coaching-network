@@ -5,5 +5,7 @@ export {
   getUtcForLocalDateTime,
   getUtcForSlot,
   getTimezoneCode,
+  formatTimeWithTimezone,
+  formatTimeRangeWithTimezone,
   isSlotAvailable
 } from '@pcn/shared';

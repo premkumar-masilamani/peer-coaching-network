@@ -43,6 +43,11 @@ export const USER_MESSAGES = {
     CALENDAR_CONNECTION_REQUIRED: 'Please reconnect your Google Calendar to continue.',
     GOOGLE_CALENDAR_EXPIRED: 'Your Google Calendar is disconnected. Please reconnect it to continue.',
   },
+  SUPPORT: {
+    CREATE_FAILED: 'Could not submit your support request. Please try again.',
+    REPLY_FAILED: 'Could not send your reply. Please try again.',
+    STATUS_UPDATE_FAILED: 'Could not update the request status. Please try again.',
+  },
   MODALS: {
     CANCEL_SESSION: {
       TITLE: 'Cancel this session?',

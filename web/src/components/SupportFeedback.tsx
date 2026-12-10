@@ -11,7 +11,7 @@ import {
   type SupportMessage
 } from '../services/firebaseService';
 import { formatDisplayName } from '../services/firebaseService';
-import { SUPPORT_CATEGORIES, type SupportCategory, INPUT_LIMITS, SUPPORT_STATUS, type SupportStatus } from '../config';
+import { SUPPORT_CATEGORIES, type SupportCategory, INPUT_LIMITS, SUPPORT_STATUS, type SupportStatus, USER_ROLE, USER_MESSAGES } from '../config';
 import { MessageSquare, Plus, Send, ChevronLeft, LifeBuoy, Tag, Type, AlignLeft, CheckCircle, Circle } from 'lucide-react';
 import { activateOnEnterOrSpace } from '../utils/keyboardNavigation';
 import { collectValidationErrors, clearFieldError, type FormErrors } from '../utils/formValidation';
@@ -27,6 +27,7 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
   const [tickets, setTickets] = useState<SupportRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [togglingStatus, setTogglingStatus] = useState(false);
   const [filter, setFilter] = useState<'all' | SupportStatus>(SUPPORT_STATUS.OPEN);
   
   const [view, setView] = useState<'list' | 'detail' | 'new'>('list');
@@ -42,20 +43,22 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
 
   // Validation errors for the new-request form
   const [formErrors, setFormErrors] = useState<FormErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const dismissError = (key: string) => setFormErrors(prev => clearFieldError(prev, key));
+  const isAdmin = profile?.userRole === USER_ROLE.ADMIN;
 
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
 
-  const loadMessages = useCallback(async (requestId: string) => {
-    setLoadingMessages(true);
+  const loadMessages = useCallback(async (requestId: string, silent = false) => {
+    if (!silent) setLoadingMessages(true);
     try {
       const msgs = await getSupportMessages(requestId);
       setMessages(msgs);
     } catch (err) {
       console.error('Failed to load messages', err);
     } finally {
-      setLoadingMessages(false);
+      if (!silent) setLoadingMessages(false);
     }
   }, []);
 
@@ -68,7 +71,7 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
         const updated = data.find(t => t.id === selectedTicket.id);
         if (updated) {
           setSelectedTicket(updated);
-          await loadMessages(selectedTicket.id);
+          await loadMessages(selectedTicket.id, true);
         } else {
           setSelectedTicket(null);
           setView('list');
@@ -84,12 +87,14 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
 
   useFocusRefresh(loadTickets);
 
+  const profileUserId = profile?.userId;
   useEffect(() => {
+    if (!profileUserId) return;
     (async () => {
       await loadTickets();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile]);
+  }, [profileUserId]);
 
   // Reset to the ticket list when the Support tab is re-clicked while active.
   // Driven by a parent-supplied nonce (prop) rather than a global window event.
@@ -117,20 +122,44 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
     if (!profile || !subject.trim() || !message.trim()) return;
 
     setSubmitting(true);
+    setSubmitError(null);
+    const trimmedSubject = subject.trim();
+    const trimmedMessage = message.trim();
+    const displayName = formatDisplayName(profile);
     try {
-      await createSupportRequest(
+      const requestId = await createSupportRequest(
         profile.userId,
-        formatDisplayName(profile),
+        displayName,
         category,
-        subject.trim(),
-        message.trim()
+        trimmedSubject,
+        trimmedMessage,
+        isAdmin
       );
+      const createdTicket: SupportRequest = {
+        id: requestId,
+        userId: profile.userId,
+        userDisplayName: displayName,
+        category,
+        subject: trimmedSubject,
+        status: SUPPORT_STATUS.OPEN,
+        createdAt: new Date().toISOString(),
+      };
+      setTickets(prev => [createdTicket, ...prev.filter(t => t.id !== requestId)]);
+      setFilter(prev => (prev === SUPPORT_STATUS.CLOSED ? SUPPORT_STATUS.OPEN : prev));
       setSubject('');
       setMessage('');
       setView('list');
-      await loadTickets();
+
+      try {
+        const freshTickets = await getSupportRequestsForUser(profile.userId);
+        const hasCreated = freshTickets.some(t => t.id === requestId);
+        setTickets(hasCreated ? freshTickets : [createdTicket, ...freshTickets]);
+      } catch (refreshErr) {
+        console.error('Failed to refresh support requests after create', refreshErr);
+      }
     } catch (err) {
       console.error('Failed to create request', err);
+      setSubmitError(USER_MESSAGES.SUPPORT.CREATE_FAILED);
     } finally {
       setSubmitting(false);
     }
@@ -138,16 +167,18 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
 
   const handleToggleStatus = async () => {
     if (!selectedTicket) return;
-    setSubmitting(true);
+    setTogglingStatus(true);
+    setSubmitError(null);
     try {
       const newStatus = selectedTicket.status === SUPPORT_STATUS.OPEN ? SUPPORT_STATUS.CLOSED : SUPPORT_STATUS.OPEN;
       await updateSupportRequestStatus(selectedTicket.id, newStatus);
       setSelectedTicket(prev => prev ? { ...prev, status: newStatus } : null);
-      await loadTickets();
+      setTickets(prev => prev.map(t => t.id === selectedTicket.id ? { ...t, status: newStatus } : t));
     } catch (err) {
       console.error('Failed to update status', err);
+      setSubmitError(USER_MESSAGES.SUPPORT.STATUS_UPDATE_FAILED);
     } finally {
-      setSubmitting(false);
+      setTogglingStatus(false);
     }
   };
 
@@ -158,19 +189,34 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
 
   const handleSendReply = async () => {
     if (!profile || !selectedTicket || !replyText.trim()) return;
+    const trimmedReply = replyText.trim();
+    const displayName = formatDisplayName(profile);
     setSubmitting(true);
+    setSubmitError(null);
     try {
       await addMessageToSupportRequest(
         selectedTicket.id,
         profile.userId,
-        formatDisplayName(profile),
-        false,
-        replyText.trim()
+        displayName,
+        isAdmin,
+        trimmedReply
       );
+      const optimisticMsg: SupportMessage = {
+        id: `temp-${Date.now()}`,
+        senderId: profile.userId,
+        senderName: displayName,
+        senderRole: isAdmin ? USER_ROLE.ADMIN : USER_ROLE.USER,
+        content: trimmedReply,
+        createdAt: new Date().toISOString(),
+      };
+      setMessages(prev => [...prev, optimisticMsg]);
+      setSelectedTicket(prev => prev ? { ...prev, status: SUPPORT_STATUS.OPEN } : null);
+      setTickets(prev => prev.map(t => t.id === selectedTicket.id ? { ...t, status: SUPPORT_STATUS.OPEN } : t));
       setReplyText('');
-      await loadTickets();
+      void loadMessages(selectedTicket.id, true);
     } catch (err) {
       console.error('Failed to send reply', err);
+      setSubmitError(USER_MESSAGES.SUPPORT.REPLY_FAILED);
     } finally {
       setSubmitting(false);
     }
@@ -222,7 +268,7 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
           {view !== 'list' && (
             <button 
               className="btn btn-secondary" 
-              onClick={() => { setView('list'); setSelectedTicket(null); }}
+              onClick={() => { setView('list'); setSelectedTicket(null); setSubmitError(null); }}
             >
               <ChevronLeft size={16} /> Back
             </button>
@@ -230,7 +276,7 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
           {view === 'list' && (
             <button 
               className="btn btn-primary" 
-              onClick={() => setView('new')}
+              onClick={() => { setSubmitError(null); setView('new'); }}
               style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <Plus size={16} /> New Request
@@ -301,6 +347,11 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
               {submitting ? 'Submitting...' : 'Submit Request'}
             </button>
           </div>
+          {submitError && (
+            <p className="form-error-text" role="alert" style={{ margin: 0 }}>
+              {submitError}
+            </p>
+          )}
         </form>
       )}
 
@@ -310,13 +361,18 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
           {/* User Controls */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
             <button 
+              type="button"
               onClick={handleToggleStatus}
-              disabled={submitting}
+              disabled={togglingStatus}
               className="btn btn-secondary"
               style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              {selectedTicket.status === SUPPORT_STATUS.OPEN ? <CheckCircle size={16} color="var(--success, #166534)" /> : <Circle size={16} />}
-              {selectedTicket.status === SUPPORT_STATUS.OPEN ? 'Mark as Closed' : 'Reopen Request'}
+              {selectedTicket.status === SUPPORT_STATUS.OPEN ? <CheckCircle size={16} color="hsl(var(--success))" /> : <Circle size={16} />}
+              {togglingStatus
+                ? 'Updating...'
+                : selectedTicket.status === SUPPORT_STATUS.OPEN
+                  ? 'Mark as Closed'
+                  : 'Reopen Request'}
             </button>
           </div>
           
@@ -331,7 +387,7 @@ export const SupportFeedback: React.FC<SupportFeedbackProps> = ({ reclickNonce }
           
           {/* Messages */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '16px' }}>
-            {loadingMessages ? (
+            {loadingMessages && messages.length === 0 ? (
               <div style={{ color: 'var(--text-secondary)' }}>Loading thread messages...</div>
             ) : (
               messages.map((msg) => {

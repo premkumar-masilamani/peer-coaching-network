@@ -76,7 +76,7 @@ export const Modal: React.FC<ModalProps> = ({
         border: 'none',
         outline: 'none',
         maxWidth: maxWidth,
-        width: '100%',
+        width: 'calc(100% - 32px)',
         margin: 'auto',
       }}
     >

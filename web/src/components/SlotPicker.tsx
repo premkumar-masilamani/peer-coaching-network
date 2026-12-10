@@ -1,6 +1,11 @@
 import React, { useState, useMemo, useCallback, useId, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Clock, MapPin, Info, Calendar, RefreshCw } from 'lucide-react';
-import { getLocalDateInTimezone, getTimezoneCode, getUtcForLocalDateTime } from '../utils/timezoneHelpers';
+import {
+  getLocalDateInTimezone,
+  getTimezoneCode,
+  formatTimeRangeWithTimezone,
+  getUtcForLocalDateTime
+} from '../utils/timezoneHelpers';
 import { resolveTabNavigationIndex } from '../utils/keyboardNavigation';
 import { getCredentialBadgeClass, buildDisplayCredentials } from '../utils/credentials';
 import { useNavigateToProfile } from '../context/UnsavedChangesContext';
@@ -134,10 +139,7 @@ export const SlotPicker: React.FC<SlotPickerProps> = ({
   };
 
   const formatSlotTime = (start: Date, end: Date): string => {
-    const timeOpts = { hour: '2-digit', minute: '2-digit' } as const;
-    const startStr = start.toLocaleTimeString([], { timeZone: viewerTimezone, ...timeOpts });
-    const endStr = end.toLocaleTimeString([], { timeZone: viewerTimezone, ...timeOpts });
-    return `${startStr} - ${endStr} ${getTimezoneCode(start, viewerTimezone)}`;
+    return formatTimeRangeWithTimezone(start, end, viewerTimezone);
   };
 
   const truncateBio = (text?: string, limit = 90) => {

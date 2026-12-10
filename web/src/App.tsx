@@ -21,8 +21,10 @@ import { isApproved, logAnalyticsEvent, firebaseConfigError } from './services/f
 import { ConfigErrorScreen } from './components/ConfigErrorScreen';
 import { LogoIcon } from './components/Logo';
 import { AlertTriangle, X } from 'lucide-react';
-import { TABS, type TabKey, type UserRole, type UserStatus, USER_ROLE } from './config';
+import { TABS, type TabKey, ADMIN_SECTIONS, type AdminSection, type UserRole, type UserStatus, USER_ROLE } from './config';
 import { clearProfileFromUrl } from './utils/url';
+import { BottomNav } from './components/BottomNav';
+import { MoreMenuSheet } from './components/modals/MoreMenuSheet';
 import { UnsavedChangesProvider, useUnsavedChanges } from './context/UnsavedChangesContext';
 import { ToastProvider } from './context/ToastContext';
 
@@ -52,7 +54,16 @@ const AppContent: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     return (params.get('adminFilter') as 'all' | UserStatus | UserRole) || 'all';
   });
+  const [adminSection, setAdminSection] = useState<AdminSection>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sectionParam = params.get('adminSection');
+    if (sectionParam && Object.values(ADMIN_SECTIONS).includes(sectionParam as AdminSection)) {
+      return sectionParam as AdminSection;
+    }
+    return ADMIN_SECTIONS.USERS;
+  });
   const [publicProfileUid, setPublicProfileUid] = useState<string | null>(null);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
   // Bumped when the Support tab is re-clicked while already active. Passed to
   // SupportFeedback as a prop so it can reset its view — replaces a former
@@ -65,25 +76,34 @@ const AppContent: React.FC = () => {
     }
   };
 
-  const handleTabChange = (tab: TabKey, adminFilter?: 'all' | UserStatus | UserRole) => {
+  const handleTabChange = (
+    tab: TabKey,
+    adminFilter?: 'all' | UserStatus | UserRole,
+    nextSection?: AdminSection
+  ) => {
     navigateWithConfirmation(tab, () => {
       const url = new URL(window.location.href);
       const currentTabInUrl = url.searchParams.get('tab');
       const currentAdminFilterInUrl = url.searchParams.get('adminFilter');
+      const currentAdminSectionInUrl = url.searchParams.get('adminSection');
       const hasProfile = url.searchParams.has('profile');
 
       const nextAdminFilter = tab === TABS.ADMIN ? (adminFilter || 'all') : null;
+      const resolvedAdminSection = tab === TABS.ADMIN ? (nextSection || ADMIN_SECTIONS.USERS) : null;
       
       const isTabChanging = currentTabInUrl !== tab;
       const isFilterChanging = tab === TABS.ADMIN && currentAdminFilterInUrl !== nextAdminFilter;
+      const isSectionChanging = tab === TABS.ADMIN && currentAdminSectionInUrl !== resolvedAdminSection;
       const isProfileClearing = hasProfile;
 
-      if (isTabChanging || isFilterChanging || isProfileClearing) {
+      if (isTabChanging || isFilterChanging || isSectionChanging || isProfileClearing) {
         url.searchParams.set('tab', tab);
         if (tab === TABS.ADMIN) {
           url.searchParams.set('adminFilter', nextAdminFilter!);
+          url.searchParams.set('adminSection', resolvedAdminSection!);
         } else {
           url.searchParams.delete('adminFilter');
+          url.searchParams.delete('adminSection');
         }
         url.searchParams.delete('profile');
         
@@ -91,6 +111,15 @@ const AppContent: React.FC = () => {
         window.dispatchEvent(new PopStateEvent('popstate'));
       }
     });
+  };
+
+  const handleAdminSectionChange = (section: AdminSection) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('adminSection', section);
+    if (url.search !== window.location.search) {
+      window.history.replaceState({}, '', url.toString());
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
   };
 
   const handleAdminFilterChange = (filter: 'all' | UserStatus | UserRole) => {
@@ -122,6 +151,13 @@ const AppContent: React.FC = () => {
         setAdminTabFilter(filterParam);
       } else {
         setAdminTabFilter('all');
+      }
+
+      const sectionParam = params.get('adminSection') as AdminSection | null;
+      if (sectionParam && Object.values(ADMIN_SECTIONS).includes(sectionParam)) {
+        setAdminSection(sectionParam);
+      } else {
+        setAdminSection(ADMIN_SECTIONS.USERS);
       }
     };
 
@@ -363,6 +399,8 @@ const AppContent: React.FC = () => {
                     <AdminDashboard
                       initialFilter={adminTabFilter}
                       setInitialFilter={handleAdminFilterChange}
+                      activeSection={adminSection}
+                      onSectionChange={handleAdminSectionChange}
                     />
                   </Suspense>
                 )}
@@ -371,6 +409,21 @@ const AppContent: React.FC = () => {
           </main>
         </div>
       </div>
+
+      <BottomNav
+        currentTab={currentTab}
+        setCurrentTab={handleTabChange}
+        onOpenMore={() => setIsMoreMenuOpen(true)}
+      />
+
+      <MoreMenuSheet
+        isOpen={isMoreMenuOpen}
+        onClose={() => setIsMoreMenuOpen(false)}
+        currentTab={currentTab}
+        setCurrentTab={handleTabChange}
+        adminSection={adminSection}
+        onSelectAdminSection={(section) => handleTabChange(TABS.ADMIN, 'all', section)}
+      />
     </div>
 
   );

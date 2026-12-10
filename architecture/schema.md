@@ -55,18 +55,18 @@ erDiagram
         string id PK
         string userId FK
         string userDisplayName
-        string userEmail
         SupportCategory category
         string subject
         SupportStatus status
         Timestamp createdAt
-        Timestamp updatedAt
     }
 
     systemLogs {
-        string type
-        CalendarEvent event
+        LogSeverity type
+        string event
         string userId FK
+        string userEmail
+        resolvedErrorMessage errorMessage
         Record_string details
         Timestamp timestamp
         Timestamp expireAt
@@ -78,16 +78,15 @@ erDiagram
         string email
         string firstName
         string lastName
-        string displayName
         string photoURL
         Gender gender
+        string bio
         string country
+        string timezone
         boolean icf_acc
         boolean icf_pcc
         boolean icf_mcc
         boolean icf_actc
-        string bio
-        string timezone
         UserRole userRole
         UserStatus userStatus
         boolean onboardingComplete
@@ -117,15 +116,15 @@ erDiagram
 * **References**: `coachUid` → `users`, `clientUid` → `users`
 
 ### 5. `supportRequests`
-* **Fields**: 9 (`id`, `userId`, `userDisplayName`, `userEmail`, `category`, `subject`, `status`, `createdAt`, `updatedAt`)
+* **Fields**: 7 (`id`, `userId`, `userDisplayName`, `category`, `subject`, `status`, `createdAt`)
 * **Primary key**: `id`
 * **References**: `userId` → `users`
 
 ### 6. `systemLogs`
-* **Fields**: 6 (`type`, `event`, `userId`, `details`, `timestamp`, `expireAt`)
+* **Fields**: 8 (`type`, `event`, `userId`, `userEmail`, `errorMessage`, `details`, `timestamp`, `expireAt`)
 * **Primary key**: _(document-scoped / composite id)_
 * **References**: `userId` → `users`
 
 ### 7. `users`
-* **Fields**: 20 (`updatedAt`, `userId`, `email`, `firstName`, `lastName`, `displayName`, `photoURL`, `gender`, `country`, `icf_acc`, `icf_pcc`, `icf_mcc`, `icf_actc`, `bio`, `timezone`, `userRole`, `userStatus`, `onboardingComplete`, `credentialDetails`, `createdAt`)
+* **Fields**: 19 (`updatedAt`, `userId`, `email`, `firstName`, `lastName`, `photoURL`, `gender`, `bio`, `country`, `timezone`, `icf_acc`, `icf_pcc`, `icf_mcc`, `icf_actc`, `userRole`, `userStatus`, `onboardingComplete`, `credentialDetails`, `createdAt`)
 * **Primary key**: _(document-scoped / composite id)_

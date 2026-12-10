@@ -27,7 +27,7 @@ import {
   X
 } from 'lucide-react';
 import { COUNTRIES } from '../utils/countries';
-import { getLocalDateInTimezone, getTimezoneCode, getUtcForLocalDateTime } from '../utils/timezoneHelpers';
+import { getLocalDateInTimezone, formatTimeWithTimezone, getUtcForLocalDateTime } from '../utils/timezoneHelpers';
 import { getParticipantNames, getBookingTopic } from '../utils/calendarHelpers';
 import { BOOKING_START_OFFSET_DAYS, BOOKING_HORIZON_DAYS, BOOKING_STATUS, GENDER_OPTIONS, type Qualification, QUALIFICATION_OPTIONS, EVENT_TYPE, BOOKING_ERROR, USER_MESSAGES } from '../config';
 
@@ -337,7 +337,7 @@ export const UpcomingSessions: React.FC = () => {
   const getFormattedDateTime = (dateTimeStr: string) => {
     const d = new Date(dateTimeStr);
     const date = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-    const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ` ${getTimezoneCode(d, viewerTimezone)}`;
+    const time = formatTimeWithTimezone(d, viewerTimezone);
     return { date, time };
   };
 
@@ -356,7 +356,7 @@ export const UpcomingSessions: React.FC = () => {
               </h4>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+            <div className="filters-grid">
               {/* Qualifications */}
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label" htmlFor={qualSelectId}>Qualifications</label>

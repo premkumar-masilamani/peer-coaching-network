@@ -14,6 +14,18 @@
           width: 100%;
         }
 
+        .filters-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+          gap: 16px;
+        }
+
+        @media (max-width: 767px) {
+          .filters-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+
         .carousel-wrapper {
           display: flex;
           align-items: center;
@@ -56,6 +68,12 @@
           flex-shrink: 0;
         }
 
+        @media (max-width: 767px) {
+          .scroll-btn {
+            display: none !important;
+          }
+        }
+
         .scroll-btn:hover {
           background: var(--btn-secondary-hover-bg);
           border-color: hsl(var(--primary) / 0.4);
@@ -71,9 +89,10 @@
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          padding: 12px 18px;
-          min-width: 100px;
-          flex-shrink: 0;
+          flex: 0 0 calc((100% - 24px) / 3);
+          min-width: 0;
+          padding: 12px 0;
+          box-sizing: border-box;
           cursor: pointer;
           background: var(--input-bg);
           border: 1px solid var(--border-light);
@@ -146,6 +165,15 @@
           grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
           gap: 16px;
           margin-top: 16px;
+        }
+
+        @media (max-width: 767px) {
+          .slot-coaches-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .slot-row {
+            padding: 14px !important;
+          }
         }
 
         .mini-coach-card {
