@@ -14,6 +14,18 @@
           width: 100%;
         }
 
+        .filters-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+          gap: 16px;
+        }
+
+        @media (max-width: 767px) {
+          .filters-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+
         .carousel-wrapper {
           display: flex;
           align-items: center;

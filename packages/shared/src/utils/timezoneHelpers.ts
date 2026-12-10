@@ -108,16 +108,118 @@ export const getUtcForSlot = (date: Date, hour: number, timeZone: string): Date 
   );
 };
 
+const TIMEZONE_LONG_TO_ABBR: Record<string, string> = {
+  'India Standard Time': 'IST',
+  'Greenwich Mean Time': 'GMT',
+  'British Summer Time': 'BST',
+  'Irish Standard Time': 'IST',
+  'Central European Standard Time': 'CET',
+  'Central European Summer Time': 'CEST',
+  'Eastern European Standard Time': 'EET',
+  'Eastern European Summer Time': 'EEST',
+  'Western European Standard Time': 'WET',
+  'Western European Summer Time': 'WEST',
+  'Singapore Standard Time': 'SGT',
+  'Hong Kong Standard Time': 'HKT',
+  'Japan Standard Time': 'JST',
+  'Korean Standard Time': 'KST',
+  'China Standard Time': 'CST',
+  'Taipei Standard Time': 'CST',
+  'Philippine Standard Time': 'PHT',
+  'Indochina Time': 'ICT',
+  'Western Indonesia Time': 'WIB',
+  'Central Indonesia Time': 'WITA',
+  'Eastern Indonesia Time': 'WIT',
+  'Nepal Time': 'NPT',
+  'Pakistan Standard Time': 'PKT',
+  'Bangladesh Standard Time': 'BST',
+  'Gulf Standard Time': 'GST',
+  'Arabian Standard Time': 'AST',
+  'Israel Standard Time': 'IST',
+  'Israel Daylight Time': 'IDT',
+  'Iran Standard Time': 'IRST',
+  'Iran Daylight Time': 'IRDT',
+  'Moscow Standard Time': 'MSK',
+  'Turkey Time': 'TRT',
+  'Australian Eastern Standard Time': 'AEST',
+  'Australian Eastern Daylight Time': 'AEDT',
+  'Australian Central Standard Time': 'ACST',
+  'Australian Central Daylight Time': 'ACDT',
+  'Australian Western Standard Time': 'AWST',
+  'New Zealand Standard Time': 'NZST',
+  'New Zealand Daylight Time': 'NZDT',
+  'South Africa Standard Time': 'SAST',
+  'West Africa Standard Time': 'WAT',
+  'West Africa Time': 'WAT',
+  'East Africa Time': 'EAT',
+  'Central Africa Time': 'CAT',
+  'Brasilia Standard Time': 'BRT',
+  'Brasilia Summer Time': 'BRST',
+  'Argentina Standard Time': 'ART',
+};
+
+const OFFSET_TZ_PATTERN = /^(?:GMT|UTC)[+-]/;
+
 export const getTimezoneCode = (date: Date, timeZone: string): string => {
   try {
-    const parts = new Intl.DateTimeFormat('en-US', {
+    const shortName = new Intl.DateTimeFormat('en-US', {
       timeZone,
       timeZoneName: 'short'
-    }).formatToParts(date);
-    return parts.find(p => p.type === 'timeZoneName')?.value || timeZone;
+    }).formatToParts(date).find(p => p.type === 'timeZoneName')?.value;
+
+    if (shortName === 'GMT+0' || shortName === 'UTC+0') {
+      return 'GMT';
+    }
+
+    if (shortName && !OFFSET_TZ_PATTERN.test(shortName)) {
+      return shortName;
+    }
+
+    const longName = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      timeZoneName: 'long'
+    }).formatToParts(date).find(p => p.type === 'timeZoneName')?.value;
+
+    if (longName) {
+      if (TIMEZONE_LONG_TO_ABBR[longName]) {
+        return TIMEZONE_LONG_TO_ABBR[longName];
+      }
+      if (!OFFSET_TZ_PATTERN.test(longName)) {
+        const initials = longName
+          .split(/\s+/)
+          .filter(Boolean)
+          .map(word => word[0].toUpperCase())
+          .join('');
+        if (initials.length >= 2 && initials.length <= 5) {
+          return initials;
+        }
+      }
+    }
+
+    return shortName || timeZone;
   } catch {
     return timeZone;
   }
+};
+
+export const formatTimeWithTimezone = (date: Date, timeZone: string): string => {
+  const timeStr = date.toLocaleTimeString([], {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${timeStr} ${getTimezoneCode(date, timeZone)}`;
+};
+
+export const formatTimeRangeWithTimezone = (
+  start: Date,
+  end: Date,
+  timeZone: string
+): string => {
+  const timeOpts = { timeZone, hour: '2-digit', minute: '2-digit' } as const;
+  const startStr = start.toLocaleTimeString([], timeOpts);
+  const endStr = end.toLocaleTimeString([], timeOpts);
+  return `${startStr} - ${endStr} ${getTimezoneCode(start, timeZone)}`;
 };
 
 /**

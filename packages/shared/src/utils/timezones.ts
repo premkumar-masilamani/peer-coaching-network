@@ -1,3 +1,5 @@
+import { getTimezoneCode } from './timezoneHelpers';
+
 export interface TimezoneOption {
   value: string;
   label: string;
@@ -1890,18 +1892,6 @@ export const COUNTRY_TIMEZONE_MAP: Record<string, TimezoneOption[]> = {
       "label": "Africa/Harare (GMT+2)"
     }
   ]
-};
-
-export const getTimezoneCode = (date: Date, timeZone: string): string => {
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      timeZoneName: 'short'
-    }).formatToParts(date);
-    return parts.find(p => p.type === 'timeZoneName')?.value || timeZone;
-  } catch {
-    return timeZone;
-  }
 };
 
 export const getFormattedTimezones = (): TimezoneOption[] => {

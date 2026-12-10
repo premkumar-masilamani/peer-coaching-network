@@ -8,7 +8,7 @@ import { type UserProfile } from '../../services/types';
 import { formatDisplayName } from '../../services/profileService';
 import { logAnalyticsEvent } from '../../services/firebaseApp';
 import { sanitizeMeetLink } from '../../utils/url';
-import { getTimezoneCode } from '../../utils/timezoneHelpers';
+import { formatTimeRangeWithTimezone } from '../../utils/timezoneHelpers';
 import { 
   Calendar, 
   Clock, 
@@ -61,15 +61,7 @@ export const ScheduleModal: React.FC<ScheduleModalProps> = ({
     });
   }, [coach.userId, startTime]);
   
-  const timeString = startTime.toLocaleTimeString([], { 
-    timeZone: viewerTimezone,
-    hour: '2-digit', 
-    minute: '2-digit' 
-  }) + ' - ' + endTime.toLocaleTimeString([], { 
-    timeZone: viewerTimezone,
-    hour: '2-digit', 
-    minute: '2-digit' 
-  }) + ' ' + getTimezoneCode(startTime, viewerTimezone);
+  const timeString = formatTimeRangeWithTimezone(startTime, endTime, viewerTimezone);
 
   const dateString = startTime.toLocaleDateString([], {
     timeZone: viewerTimezone,

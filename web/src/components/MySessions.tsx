@@ -19,7 +19,7 @@ import { CancelModal } from './modals/CancelModal';
 import { GoogleCalendarConnectionModal } from './modals/GoogleCalendarConnectionModal';
 import { getParticipantNames, getBookingTopic } from '../utils/calendarHelpers';
 import { sanitizeMeetLink } from '../utils/url';
-import { getTimezoneCode } from '../utils/timezoneHelpers';
+import { formatTimeWithTimezone } from '../utils/timezoneHelpers';
 import { EVENT_TYPE, USER_MESSAGES } from '../config';
 
 export const MySessions: React.FC = () => {
@@ -231,8 +231,7 @@ export const MySessions: React.FC = () => {
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '16px' }}>
                       {group.sessions.map((session) => {
                         const start = new Date(session.start.dateTime);
-                        const timeOpts = { hour: '2-digit', minute: '2-digit' } as const;
-                        const timeStr = `${start.toLocaleTimeString([], { timeZone: viewerTimezone, ...timeOpts })} ${getTimezoneCode(start, viewerTimezone)}`;
+                        const timeStr = formatTimeWithTimezone(start, viewerTimezone);
                         const safeMeetLink = sanitizeMeetLink(session.meetLink);
                         const isCancellable = activeTab === 'upcoming' && session.type === EVENT_TYPE.PEER_COACHING;
 
@@ -410,7 +409,7 @@ export const MySessions: React.FC = () => {
         clientName={bookingToCancel ? getParticipantNames(bookingToCancel, user.uid, profile).clientName : ''}
         topic={bookingToCancel ? getBookingTopic(bookingToCancel) : ''}
         date={bookingToCancel ? new Date(bookingToCancel.start.dateTime).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : ''}
-        time={bookingToCancel ? new Date(bookingToCancel.start.dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: viewerTimezone }) + ` ${getTimezoneCode(new Date(bookingToCancel.start.dateTime), viewerTimezone)}` : ''}
+        time={bookingToCancel ? formatTimeWithTimezone(new Date(bookingToCancel.start.dateTime), viewerTimezone) : ''}
       />
 
       <GoogleCalendarConnectionModal

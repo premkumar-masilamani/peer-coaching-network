@@ -28,6 +28,7 @@ import {
   Calendar
 } from 'lucide-react';
 import { getCredentialBadgeClass } from '../utils/credentials';
+import { formatTimeWithTimezone } from '../utils/timezoneHelpers';
 import { type Qualification, type UserRole, type UserStatus, USER_ROLE, USER_STATUS } from '../config';
 
 interface UserManagementProps {
@@ -596,7 +597,8 @@ export const UserManagement: React.FC<UserManagementProps> = ({ initialFilter = 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {coachMeetings.map((ev: CalendarEvent) => {
                     const start = new Date(ev.start.dateTime);
-                    const timeString = start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    const viewerTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+                    const timeString = formatTimeWithTimezone(start, viewerTimezone);
                     const dateString = start.toLocaleDateString([], { month: 'short', day: 'numeric', weekday: 'short' });
                     const safeMeetLink = sanitizeMeetLink(ev.meetLink);
 
